@@ -1,17 +1,16 @@
 using PopMadalinaCristinaLab7.Data;
 using PopMadalinaCristinaLab7.Models;
-using SQLite;
 
 namespace PopMadalinaCristinaLab7;
 
 public partial class ListPage : ContentPage, IQueryAttributable
 {
-    readonly ShoppingListDatabase database;
+    readonly IShopListService service;
 
-    public ListPage(ShoppingListDatabase database)
+    public ListPage(IShopListService service)
     {
         InitializeComponent();
-        this.database = database;
+        this.service = service;
     }
 
     // Primește parametrii transmiși prin GoToAsync 
@@ -33,22 +32,16 @@ public partial class ListPage : ContentPage, IQueryAttributable
                 "Introduceți descrierea listei de cumpărături.", "OK");
             return;
         }
-        if (slist.Budget <= 0)
-        {
-            await DisplayAlertAsync("Date incomplete",
-                "Bugetul trebuie să fie un număr pozitiv.", "OK");
-            return;
-        }
         slist.Date = DateTime.Now;
         try
         {
-            await database.SaveShopListAsync(slist);
+            await service.SaveShopListAsync(slist);
             await Shell.Current.GoToAsync("..");
         }
-        catch (SQLiteException)
+        catch (HttpRequestException ex)
         {
             // descrierea trebuie să fie unică (atributul [Unique]) 
-            await DisplayAlertAsync("Eroare","Există deja o listă cu această descriere.", "OK");
+            await DisplayAlertAsync("Eroare",$"Lista nu a putut fi salvata: {ex.Message}", "OK");
         }
     }
 
@@ -64,7 +57,16 @@ public partial class ListPage : ContentPage, IQueryAttributable
             if (!confirm)
                 return;
 
-            await database.DeleteShopListAsync(slist);
+            try
+            {
+                await service.DeleteShopListAsync(slist);
+            }
+            catch (HttpRequestException ex)
+            {
+                await DisplayAlertAsync("Eroare",
+                $"Lista nu a putut fi ștearsă: {ex.Message}", "OK");
+                return;
+            }
         }
         await Shell.Current.GoToAsync("..");
     }
