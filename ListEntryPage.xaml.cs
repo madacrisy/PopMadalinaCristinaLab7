@@ -53,4 +53,34 @@ public partial class ListEntryPage : ContentPage
             ["ShopList"] = slist
         });
     }
+    async void OnSearchTextChanged(object? sender, TextChangedEventArgs e)
+    {
+        try
+        {
+            collectionView.ItemsSource = string.IsNullOrWhiteSpace(e.NewTextValue)
+                ? await service.GetShopListsAsync()
+                : await service.SearchShopListsAsync(e.NewTextValue);
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync("Eroare",
+                $"Căutarea a eșuat: {ex.Message}", "OK");
+        }
+    }
+    async void OnRefreshing(object? sender, EventArgs e)
+    {
+        try
+        {
+            collectionView.ItemsSource = await service.GetShopListsAsync();
+        }
+        catch (HttpRequestException ex)
+        {
+            await DisplayAlertAsync("Eroare",
+                $"Listele nu au putut fi încărcate: {ex.Message}", "OK");
+        }
+        finally
+        {
+            refreshView.IsRefreshing = false;
+        }
+    }
 }
